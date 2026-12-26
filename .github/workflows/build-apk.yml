@@ -19,6 +19,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.2'
+
       - name: Aceptar licencias Android
         run: |
           echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> $GITHUB_ENV
@@ -30,8 +35,13 @@ jobs:
           sed -i 's/allowsBackup/allowBackup/g' app/src/main/AndroidManifest.xml || true
           cat app/src/main/AndroidManifest.xml
 
-      - name: Dar permiso a gradlew
-        run: chmod +x gradlew
+      - name: Crear gradlew si no existe
+        run: |
+          if [ ! -f gradlew ]; then
+            gradle wrapper --gradle-version 8.2
+          fi
+          chmod +x gradlew
+          ls -l gradlew
 
       - name: Compilar APK
         run: ./gradlew assembleDebug --stacktrace
