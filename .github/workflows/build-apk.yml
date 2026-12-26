@@ -40,7 +40,6 @@ jobs:
           cat gradle.properties
           echo "=== Manifest antes ==="
           cat app/src/main/AndroidManifest.xml || cat app/AndroidManifest.xml || find . -name "AndroidManifest.xml" -exec cat {} \;
-          # Arreglar Manifest: si no tiene xmlns:android, se lo ponemos
           MANIFEST=$(find . -name "AndroidManifest.xml" | head -n 1)
           echo "Manifest en: $MANIFEST"
           if ! grep -q "xmlns:android" "$MANIFEST"; then
@@ -106,20 +105,19 @@ jobs:
         run: |
           gomobile init
           gomobile bind -target=android/arm,android/arm64 -o mobile/mobile.aar ./mobile
+          mkdir -p app/libs
+          cp mobile/mobile.aar app/libs/mobile.aar
+          ls -lh app/libs/
 
       - name: Build APK
         run: |
-          gradle assembleDebug > /tmp/build.log 2>&1 || true
-          echo "===== ERROR CORTO ====="
-          grep -A 8 "What went wrong" /tmp/build.log || echo "No hay What went wrong, revisa log"
+          gradle assembleDebug
           echo "===== APKs encontrados ====="
-          find . -name "*.apk" || echo "no hay apk"
-          cat /tmp/build.log | tail -n 20
+          find app/build -name "*.apk" -exec ls -lh {} \;
 
       - name: Subir APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug-apk
-          path: |
-            **/build/outputs/apk/debug/*.apk
-            **/*.apk
+          name: rtcvpn-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
