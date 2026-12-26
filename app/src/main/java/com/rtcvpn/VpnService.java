@@ -1,12 +1,10 @@
 package com.rtcvpn;
-
 import android.content.Intent;
-import android.net.VpnService;
 import android.os.ParcelFileDescriptor;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 
-public class VpnService extends VpnService {
+public class VpnService extends android.net.VpnService {
     private ParcelFileDescriptor tun;
     private Thread thread;
     private volatile boolean running = false;
@@ -25,7 +23,7 @@ public class VpnService extends VpnService {
     private void startTunnel() {
         if (running) return;
         try {
-            Builder builder = new Builder();
+            android.net.VpnService.Builder builder = new android.net.VpnService.Builder();
             builder.setSession("RTCVPN");
             builder.addAddress("10.0.0.2", 24);
             builder.addRoute("0.0.0.0", 0);
