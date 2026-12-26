@@ -37,21 +37,22 @@ jobs:
           echo "android.enableJetifier=true" >> gradle.properties
           MANIFEST=$(find . -name "AndroidManifest.xml" | head -n 1)
           echo "Manifest en: $MANIFEST"
+          echo "=== ANTES ==="
           cat "$MANIFEST"
-          python3 << 'PYEOF'
-          import pathlib, re, glob
-          p = pathlib.Path(glob.glob("**/AndroidManifest.xml", recursive=True)[0])
-          t = p.read_text()
+          python3 - "$MANIFEST" <<'PY'
+          import sys, re
+          path = sys.argv[1]
+          text = open(path).read()
           # Si no tiene xmlns:android, se lo ponemos en el tag <manifest
-          if 'xmlns:android' not in t:
-              t = t.replace('<manifest', '<manifest xmlns:android="http://schemas.android.com/apk/res/android"', 1)
-              print("Se agrego xmlns:android")
+          if "xmlns:android" not in text:
+              text = re.sub(r"<manifest", '<manifest xmlns:android="http://schemas.android.com/apk/res/android"', text, count=1)
+              open(path, "w").write(text)
+              print("xmlns:android AGREGADO")
           else:
-              print("Ya tenia xmlns:android")
-          p.write_text(t)
-          print("--- Manifest arreglado ---")
-          print(p.read_text()[:1000])
-          PYEOF
+              print("xmlns:android YA EXISTIA")
+          PY
+          echo "=== DESPUES ==="
+          cat "$MANIFEST"
 
       - name: Forzar settings.gradle bueno
         run: |
