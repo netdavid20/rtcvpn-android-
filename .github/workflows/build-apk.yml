@@ -31,6 +31,35 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
+      - name: Ver y arreglar Gradle
+        run: |
+          echo "=== settings.gradle ==="
+          cat settings.gradle || cat settings.gradle.kts || echo "no hay settings"
+          echo "=== build.gradle raiz ==="
+          cat build.gradle || cat build.gradle.kts || echo "no hay build raiz"
+          echo "=== app/build.gradle ==="
+          cat app/build.gradle || cat app/build.gradle.kts || echo "no hay app build"
+
+      - name: Arreglar pluginManagement y classpath
+        run: |
+          # 1. Si settings.gradle no tiene pluginManagement, se lo ponemos
+          if ! grep -q "pluginManagement" settings.gradle 2>/dev/null; then
+            echo "Poniendo pluginManagement en settings.gradle"
+            cp settings.gradle settings.gradle.bak || true
+            printf 'pluginManagement {\n repositories {\n  google()\n  mavenCentral()\n  gradlePluginPortal()\n }\n}\ndependencyResolutionManagement {\n repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n repositories {\n  google()\n  mavenCentral()\n }\n}\n' > settings.gradle.new
+            cat settings.gradle >> settings.gradle.new
+            mv settings.gradle.new settings.gradle
+          fi
+          # 2. Arreglar el classpath mal escrito com.android.application:8.2.2:
+          if [ -f build.gradle ]; then
+            sed -i 's/com.android.application:8.2.2:/com.android.tools.build:gradle:8.2.2/g' build.gradle
+            sed -i "s/com.android.application:8.2.2:/com.android.tools.build:gradle:8.2.2/g" build.gradle
+            # Si build.gradle tiene buildscript sin google(), lo agregamos
+            cat build.gradle
+          fi
+          echo "=== settings.gradle ARREGLADO ==="
+          cat settings.gradle
+
       - name: Crear anet falso que usa net normal
         run: |
           mkdir -p third_party/anet
