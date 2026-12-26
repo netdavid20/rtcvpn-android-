@@ -26,8 +26,9 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-      - name: Arreglar go.sum
+      - name: Arreglar anet y gomobile
         run: |
+          go get -u github.com/wlynxg/anet
           go get -tool golang.org/x/mobile/cmd/gobind
           go mod download github.com/pion/webrtc/v3
           go mod download
