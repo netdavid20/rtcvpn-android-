@@ -20,22 +20,16 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.20'
+          go-version: '1.22'
 
       - name: Aceptar licencias Android
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-      - name: Arreglar gomobile
-        run: |
-          go get golang.org/x/mobile@v0.0.0-20230807141317-2b39d8ae9a26
-          go get golang.org/x/mobile/cmd/gobind@v0.0.0-20230807141317-2b39d8ae9a26
-          go get github.com/wlynxg/anet
-
       - name: Instalar gomobile
         run: |
-          go install golang.org/x/mobile/cmd/gomobile@v0.0.0-20230807141317-2b39d8ae9a26
-          go install golang.org/x/mobile/cmd/gobind@v0.0.0-20230807141317-2b39d8ae9a26
+          go install golang.org/x/mobile/cmd/gomobile
+          go install golang.org/x/mobile/cmd/gobind
           echo "$HOME/go/bin" >> $GITHUB_PATH
 
       - name: Build Motor (mobile.aar)
