@@ -28,8 +28,7 @@ jobs:
 
       - name: Arreglar gomobile
         run: |
-          go get golang.org/x/mobile/cmd/gobind
-          go get golang.org/x/mobile
+          go get -tool golang.org/x/mobile/cmd/gobind
           go mod tidy
 
       - name: Instalar gomobile
