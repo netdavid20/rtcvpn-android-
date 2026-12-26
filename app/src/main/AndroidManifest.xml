@@ -7,7 +7,7 @@
     <application
         android:label="RTCVPN"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
-        android:allowsBackup="true">
+        android:allowBackup="true">
         <activity
             android:name=".MainActivity"
             android:exported="true">
