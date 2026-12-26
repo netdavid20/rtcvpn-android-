@@ -57,9 +57,7 @@ jobs:
           func InterfaceByName(name string) (*Interface, error) { return net.InterfaceByName(name) }
           func InterfaceByIndex(index int) (*Interface, error) { return net.InterfaceByIndex(index) }
           EOF
-          cat third_party/anet/anet.go
           go mod edit -replace github.com/wlynxg/anet=./third_party/anet
-          cat go.mod | grep anet || echo "replace puesto"
 
       - name: Arreglar go.sum y gomobile
         run: |
@@ -79,13 +77,26 @@ jobs:
           gomobile init
           gomobile bind -target=android/arm,android/arm64 -o mobile/mobile.aar ./mobile
 
+      - name: Buscar donde esta gradlew
+        run: |
+          ls -la
+          find . -name "gradlew" -o -name "settings.gradle*" | head -n 20
+          find . -name "*.apk" | head -n 20 || true
+
       - name: Build APK
         run: |
-          chmod +x gradlew
+          GRADLEW=$(find . -name "gradlew" | head -n 1)
+          echo "Gradlew en: $GRADLEW"
+          DIR=$(dirname "$GRADLEW")
+          echo "Carpeta: $DIR"
+          chmod +x "$GRADLEW"
+          cd "$DIR"
           ./gradlew assembleDebug
 
       - name: Subir APK
         uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: |
+            **/build/outputs/apk/debug/*.apk
+            **/*.apk
