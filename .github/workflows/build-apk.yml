@@ -17,6 +17,9 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
@@ -77,21 +80,9 @@ jobs:
           gomobile init
           gomobile bind -target=android/arm,android/arm64 -o mobile/mobile.aar ./mobile
 
-      - name: Buscar donde esta gradlew
-        run: |
-          ls -la
-          find . -name "gradlew" -o -name "settings.gradle*" | head -n 20
-          find . -name "*.apk" | head -n 20 || true
-
       - name: Build APK
         run: |
-          GRADLEW=$(find . -name "gradlew" | head -n 1)
-          echo "Gradlew en: $GRADLEW"
-          DIR=$(dirname "$GRADLEW")
-          echo "Carpeta: $DIR"
-          chmod +x "$GRADLEW"
-          cd "$DIR"
-          ./gradlew assembleDebug
+          gradle assembleDebug --stacktrace
 
       - name: Subir APK
         uses: actions/upload-artifact@v4
