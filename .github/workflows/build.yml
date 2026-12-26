@@ -33,9 +33,12 @@ jobs:
           export ANDROID_HOME=$HOME/Android/Sdk
           export ANDROID_NDK_HOME=$HOME/Android/Sdk/ndk/25.1.8937393
           export GOTOOLCHAIN=local
+          mkdir -p /tmp/vermod && cd /tmp/vermod
+          go mod init tmpver 2>/dev/null || true
           VER=$(go list -m -versions golang.org/x/mobile | tr ' ' '\n' | grep 2024 | tail -1)
           echo "VERSION=$VER" >> $GITHUB_ENV
           echo "Usando mobile $VER"
+          cd $GITHUB_WORKSPACE
           go install golang.org/x/mobile/cmd/gomobile@$VER
           go install golang.org/x/mobile/cmd/gobind@$VER
           $HOME/Android/Sdk/cmdline-tools/latest/bin/sdkmanager "ndk;25.1.8937393" || true
@@ -47,6 +50,7 @@ jobs:
           export ANDROID_NDK_HOME=$HOME/Android/Sdk/ndk/25.1.8937393
           export GOTOOLCHAIN=local
           go mod edit -go=1.23
+          go mod download github.com/pion/webrtc/v3
           go get golang.org/x/mobile@$VERSION
           go get github.com/wlynxg/anet@v0.0.3
           go get github.com/pion/webrtc/v3@v3.3.6
