@@ -2,6 +2,8 @@ name: Build APK Completo
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ main ]
 
 jobs:
   build:
@@ -15,111 +17,24 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '17'
 
-      - name: Set up Gradle 8.2
-        uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: '8.2'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: '1.24'
-
-      - name: Aceptar licencias Android
+      - name: Arreglar Manifest si tiene el error de la S
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          sed -i 's/android:allowsBackup/android:allowBackup/g' app/src/main/AndroidManifest.xml
+          cat app/src/main/AndroidManifest.xml
 
-      - name: Arreglar gradle.properties y Manifest
-        run: |
-          echo "android.useAndroidX=true" >> gradle.properties
-          echo "android.enableJetifier=true" >> gradle.properties
-          MANIFEST=$(find . -name "AndroidManifest.xml" | head -n 1)
-          echo "Manifest en: $MANIFEST"
-          echo "=== ANTES ==="
-          cat "$MANIFEST"
-          python3 - "$MANIFEST" <<'PY'
-          import sys, re
-          path = sys.argv[1]
-          text = open(path).read()
-          # Si no tiene xmlns:android, se lo ponemos en el tag <manifest
-          if "xmlns:android" not in text:
-              text = re.sub(r"<manifest", '<manifest xmlns:android="http://schemas.android.com/apk/res/android"', text, count=1)
-              open(path, "w").write(text)
-              print("xmlns:android AGREGADO")
-          else:
-              print("xmlns:android YA EXISTIA")
-          PY
-          echo "=== DESPUES ==="
-          cat "$MANIFEST"
+      - name: Dar permisos a gradlew
+        run: chmod +x gradlew
 
-      - name: Forzar settings.gradle bueno
-        run: |
-          grep "include" settings.gradle > /tmp/includes.txt || echo "include ':app'" > /tmp/includes.txt
-          printf 'pluginManagement {\n repositories {\n  google()\n  mavenCentral()\n  gradlePluginPortal()\n }\n}\ndependencyResolutionManagement {\n repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n repositories {\n  google()\n  mavenCentral()\n }\n}\nrootProject.name = "RTCVPN"\n' > settings.gradle
-          cat /tmp/includes.txt >> settings.gradle
-          printf "plugins {\n id 'com.android.application' version '8.2.2' apply false\n id 'org.jetbrains.kotlin.android' version '1.9.22' apply false\n}\n" > build.gradle
-
-      - name: Crear anet falso que usa net normal
-        run: |
-          mkdir -p third_party/anet
-          cat > third_party/anet/go.mod <<'EOF'
-          module github.com/wlynxg/anet
-          go 1.24
-          EOF
-          cat > third_party/anet/anet.go <<'EOF'
-          package anet
-          import "net"
-          type Dialer = net.Dialer
-          type Resolver = net.Resolver
-          type Listener = net.Listener
-          type Conn = net.Conn
-          type Addr = net.Addr
-          type TCPAddr = net.TCPAddr
-          type UDPAddr = net.UDPAddr
-          type IPAddr = net.IPAddr
-          type IP = net.IP
-          type IPMask = net.IPMask
-          type Interface = net.Interface
-          func Dial(network, address string) (Conn, error) { return net.Dial(network, address) }
-          func LookupHost(host string) ([]string, error) { return net.LookupHost(host) }
-          func LookupIP(host string) ([]IP, error) { return net.LookupIP(host) }
-          func ParseIP(s string) IP { return net.ParseIP(s) }
-          func Interfaces() ([]Interface, error) { return net.Interfaces() }
-          func InterfaceAddrs() ([]Addr, error) { return net.InterfaceAddrs() }
-          func InterfaceAddrsByInterface(iface *Interface) ([]Addr, error) { return iface.Addrs() }
-          func InterfaceByName(name string) (*Interface, error) { return net.InterfaceByName(name) }
-          func InterfaceByIndex(index int) (*Interface, error) { return net.InterfaceByIndex(index) }
-          EOF
-          go mod edit -replace github.com/wlynxg/anet=./third_party/anet
-
-      - name: Arreglar go.sum y gomobile
-        run: |
-          go get -tool golang.org/x/mobile/cmd/gobind
-          go mod download github.com/pion/webrtc/v3
-          go mod download
-          go mod tidy
-
-      - name: Instalar gomobile
-        run: |
-          go install golang.org/x/mobile/cmd/gomobile@latest
-          go install golang.org/x/mobile/cmd/gobind@latest
-          echo "$HOME/go/bin" >> $GITHUB_PATH
-
-      - name: Build Motor (mobile.aar)
-        run: |
-          gomobile init
-          gomobile bind -target=android/arm,android/arm64 -o mobile/mobile.aar ./mobile
-          mkdir -p app/libs
-          cp mobile/mobile.aar app/libs/mobile.aar
-          ls -lh app/libs/
+      - name: Crear local.properties
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
 
       - name: Build APK
-        run: |
-          gradle assembleDebug
-          echo "===== APKs encontrados ====="
-          find app/build -name "*.apk" -exec ls -lh {} \;
+        run: ./gradlew assembleDebug --stacktrace
 
       - name: Subir APK
         uses: actions/upload-artifact@v4
