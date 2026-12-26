@@ -26,23 +26,36 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-      - name: Quitar anet del codigo
+      - name: Crear anet falso que usa net normal
         run: |
-          echo "=== Antes ==="
-          grep -r "wlynxg/anet" --include="*.go" . || echo "no hay anet"
-          # Quitar el import de anet
-          find . -name "*.go" -type f -exec sed -i '/wlynxg\/anet/d' {} +
-          # Cambiar anet. por net.
-          find . -name "*.go" -type f -exec sed -i 's/anet\./net./g' {} +
-          # Si algun archivo usaba anet y no tenia net, poner net
-          grep -l "net\." --include="*.go" -r . | while read f; do
-            if ! grep -q '"net"' "$f"; then
-              sed -i 's/import (/import (\n\t"net"/' "$f" || true
-            fi
-          done
-          echo "=== Despues ==="
-          grep -r "wlynxg/anet" --include="*.go" . || echo "anet quitado OK"
-          cat go.mod | grep -v anet > go.mod.tmp && mv go.mod.tmp go.mod || true
+          mkdir -p third_party/anet
+          cat > third_party/anet/go.mod <<'EOF'
+          module github.com/wlynxg/anet
+          go 1.24
+          EOF
+          cat > third_party/anet/anet.go <<'EOF'
+          package anet
+          import "net"
+          type Dialer = net.Dialer
+          type Resolver = net.Resolver
+          type Listener = net.Listener
+          type Conn = net.Conn
+          type Addr = net.Addr
+          type TCPAddr = net.TCPAddr
+          type UDPAddr = net.UDPAddr
+          type IPAddr = net.IPAddr
+          type IP = net.IP
+          type IPMask = net.IPMask
+          type DNSConfig = net.DNSConfig
+          func Dial(network, address string) (Conn, error) { return net.Dial(network, address) }
+          func DialTimeout(network, address string, timeout interface{ String() string }) (Conn, error) { return net.Dial(network, address) }
+          func LookupHost(host string) ([]string, error) { return net.LookupHost(host) }
+          func LookupIP(host string) ([]IP, error) { return net.LookupIP(host) }
+          func ParseIP(s string) IP { return net.ParseIP(s) }
+          EOF
+          cat third_party/anet/anet.go
+          go mod edit -replace github.com/wlynxg/anet=./third_party/anet
+          cat go.mod | grep anet || echo "replace puesto"
 
       - name: Arreglar go.sum y gomobile
         run: |
