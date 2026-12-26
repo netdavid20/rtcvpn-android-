@@ -1,0 +1,50 @@
+name: Build AAR
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+      - name: Install Android SDK
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y wget unzip
+          mkdir -p $HOME/Android/Sdk
+          cd $HOME/Android/Sdk
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmd.zip
+          unzip -q cmd.zip
+          mkdir -p cmdline-tools/latest
+          mv cmdline-tools/* cmdline-tools/latest/ 2>/dev/null || true
+          yes | $HOME/Android/Sdk/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          $HOME/Android/Sdk/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" || true
+      - name: Install gomobile
+        env:
+          ANDROID_HOME: ${{ env.HOME }}/Android/Sdk
+          ANDROID_NDK_HOME: ${{ env.HOME }}/Android/Sdk/ndk/25.1.8937393
+        run: |
+          export PATH=$PATH:/usr/local/go/bin:$HOME/go/bin
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          go install golang.org/x/mobile/cmd/gobind@latest
+          $HOME/Android/Sdk/cmdline-tools/latest/bin/sdkmanager "ndk;25.1.8937393" || true
+          gomobile init
+      - name: Build AAR
+        env:
+          ANDROID_HOME: ${{ env.HOME }}/Android/Sdk
+          ANDROID_NDK_HOME: ${{ env.HOME }}/Android/Sdk/ndk/25.1.8937393
+        run: |
+          export PATH=$PATH:/usr/local/go/bin:$HOME/go/bin
+          go mod tidy
+          gomobile bind -target=android/arm64,android/arm -o mobile.aar ./mobile
+          ls -lh mobile.aar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobile-aar
+          path: mobile.aar
