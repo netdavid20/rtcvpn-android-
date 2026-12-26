@@ -20,16 +20,15 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.23'
+          go-version: '1.24'
 
       - name: Aceptar licencias Android
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
       - name: Arreglar gomobile
         run: |
-          go get -tool golang.org/x/mobile/cmd/gobind
+          go get golang.org/x/mobile/cmd/gobind
           go get golang.org/x/mobile
           go mod tidy
 
