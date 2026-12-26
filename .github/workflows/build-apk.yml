@@ -33,20 +33,23 @@ jobs:
 
       - name: Arreglar gradle.properties y Manifest
         run: |
-          echo "=== gradle.properties ==="
-          cat gradle.properties || echo "no hay"
           echo "android.useAndroidX=true" >> gradle.properties
           echo "android.enableJetifier=true" >> gradle.properties
-          cat gradle.properties
-          echo "=== Manifest antes ==="
-          cat app/src/main/AndroidManifest.xml || cat app/AndroidManifest.xml || find . -name "AndroidManifest.xml" -exec cat {} \;
           MANIFEST=$(find . -name "AndroidManifest.xml" | head -n 1)
           echo "Manifest en: $MANIFEST"
-          if ! grep -q "xmlns:android" "$MANIFEST"; then
-            sed -i 's/<manifest/<manifest xmlns:android="http:\/\/schemas.android.com\/apk\/res\/android"/' "$MANIFEST"
-          fi
-          echo "=== Manifest despues ==="
           cat "$MANIFEST"
+          # Arreglo FUERTE: asegurar que <manifest> tenga xmlns:android
+          python3 -c "
+          import pathlib, re
+          p = pathlib.Path('$MANIFEST')
+          t = p.read_text()
+          # Si ya tiene xmlns, lo quitamos para ponerlo bien una sola vez
+          t = t.replace('xmlns:android=\"http://schemas.android.com/apk/res/android\"', '')
+          t = re.sub(r'<manifest', '<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"', t, count=1)
+          p.write_text(t)
+          print('--- Manifest arreglado ---')
+          print(p.read_text())
+          "
 
       - name: Forzar settings.gradle bueno
         run: |
