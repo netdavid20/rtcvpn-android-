@@ -47,7 +47,6 @@ jobs:
           type IP = net.IP
           type IPMask = net.IPMask
           type Interface = net.Interface
-          type InterfaceAddrs = net.Addr
           func Dial(network, address string) (Conn, error) { return net.Dial(network, address) }
           func LookupHost(host string) ([]string, error) { return net.LookupHost(host) }
           func LookupIP(host string) ([]IP, error) { return net.LookupIP(host) }
