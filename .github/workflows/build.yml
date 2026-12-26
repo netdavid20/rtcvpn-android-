@@ -26,21 +26,19 @@ jobs:
           yes | $HOME/Android/Sdk/cmdline-tools/latest/bin/sdkmanager --licenses || true
           $HOME/Android/Sdk/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" || true
       - name: Install gomobile
-        env:
-          ANDROID_HOME: ${{ env.HOME }}/Android/Sdk
-          ANDROID_NDK_HOME: ${{ env.HOME }}/Android/Sdk/ndk/25.1.8937393
         run: |
           export PATH=$PATH:/usr/local/go/bin:$HOME/go/bin
+          export ANDROID_HOME=$HOME/Android/Sdk
+          export ANDROID_NDK_HOME=$HOME/Android/Sdk/ndk/25.1.8937393
           go install golang.org/x/mobile/cmd/gomobile@latest
           go install golang.org/x/mobile/cmd/gobind@latest
           $HOME/Android/Sdk/cmdline-tools/latest/bin/sdkmanager "ndk;25.1.8937393" || true
           gomobile init
       - name: Build AAR
-        env:
-          ANDROID_HOME: ${{ env.HOME }}/Android/Sdk
-          ANDROID_NDK_HOME: ${{ env.HOME }}/Android/Sdk/ndk/25.1.8937393
         run: |
           export PATH=$PATH:/usr/local/go/bin:$HOME/go/bin
+          export ANDROID_HOME=$HOME/Android/Sdk
+          export ANDROID_NDK_HOME=$HOME/Android/Sdk/ndk/25.1.8937393
           go get -tool golang.org/x/mobile/cmd/gobind
           go mod tidy
           gomobile bind -target=android/arm64,android/arm -o mobile.aar ./mobile
