@@ -26,9 +26,26 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-      - name: Arreglar anet y gomobile
+      - name: Quitar anet del codigo
         run: |
-          go get -u github.com/wlynxg/anet
+          echo "=== Antes ==="
+          grep -r "wlynxg/anet" --include="*.go" . || echo "no hay anet"
+          # Quitar el import de anet
+          find . -name "*.go" -type f -exec sed -i '/wlynxg\/anet/d' {} +
+          # Cambiar anet. por net.
+          find . -name "*.go" -type f -exec sed -i 's/anet\./net./g' {} +
+          # Si algun archivo usaba anet y no tenia net, poner net
+          grep -l "net\." --include="*.go" -r . | while read f; do
+            if ! grep -q '"net"' "$f"; then
+              sed -i 's/import (/import (\n\t"net"/' "$f" || true
+            fi
+          done
+          echo "=== Despues ==="
+          grep -r "wlynxg/anet" --include="*.go" . || echo "anet quitado OK"
+          cat go.mod | grep -v anet > go.mod.tmp && mv go.mod.tmp go.mod || true
+
+      - name: Arreglar go.sum y gomobile
+        run: |
           go get -tool golang.org/x/mobile/cmd/gobind
           go mod download github.com/pion/webrtc/v3
           go mod download
