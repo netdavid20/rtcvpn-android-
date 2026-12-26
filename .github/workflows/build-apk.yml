@@ -20,7 +20,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.22'
+          go-version: '1.24'
 
       - name: Aceptar licencias Android
         run: |
@@ -28,14 +28,15 @@ jobs:
 
       - name: Arreglar go.sum
         run: |
+          go get -tool golang.org/x/mobile/cmd/gobind
           go mod download github.com/pion/webrtc/v3
           go mod download
           go mod tidy
 
       - name: Instalar gomobile
         run: |
-          GOTOOLCHAIN=go1.26.0 go install golang.org/x/mobile/cmd/gomobile@latest
-          GOTOOLCHAIN=go1.26.0 go install golang.org/x/mobile/cmd/gobind@latest
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          go install golang.org/x/mobile/cmd/gobind@latest
           echo "$HOME/go/bin" >> $GITHUB_PATH
 
       - name: Build Motor (mobile.aar)
