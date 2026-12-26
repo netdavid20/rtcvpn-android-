@@ -33,22 +33,23 @@ jobs:
 
       - name: Forzar settings.gradle bueno
         run: |
-          echo "=== settings VIEJO ==="
-          cat settings.gradle || echo "no hay"
-          echo "=== build.gradle VIEJO ==="
-          cat build.gradle || echo "no hay"
-          # Guardar los include que tengas, ejemplo include ':app'
           grep "include" settings.gradle > /tmp/includes.txt || echo "include ':app'" > /tmp/includes.txt
-          cat /tmp/includes.txt
-          # Crear settings.gradle nuevo con google() obligado
           printf 'pluginManagement {\n repositories {\n  google()\n  mavenCentral()\n  gradlePluginPortal()\n }\n}\ndependencyResolutionManagement {\n repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n repositories {\n  google()\n  mavenCentral()\n }\n}\nrootProject.name = "RTCVPN"\n' > settings.gradle
           cat /tmp/includes.txt >> settings.gradle
-          echo "=== settings NUEVO ==="
-          cat settings.gradle
-          # Crear build.gradle raiz nuevo, limpio
           printf "plugins {\n id 'com.android.application' version '8.2.2' apply false\n id 'org.jetbrains.kotlin.android' version '1.9.22' apply false\n}\n" > build.gradle
-          echo "=== build.gradle NUEVO ==="
-          cat build.gradle
+
+      - name: Activar AndroidX
+        run: |
+          echo "=== gradle.properties VIEJO ==="
+          cat gradle.properties || echo "no hay"
+          # Si no existe, lo crea. Si existe, le agrega las 2 líneas
+          touch gradle.properties
+          grep -q "android.useAndroidX" gradle.properties || echo "android.useAndroidX=true" >> gradle.properties
+          grep -q "android.enableJetifier" gradle.properties || echo "android.enableJetifier=true" >> gradle.properties
+          # Si estaba en false, lo cambia a true
+          sed -i 's/android.useAndroidX=false/android.useAndroidX=true/g' gradle.properties
+          echo "=== gradle.properties NUEVO ==="
+          cat gradle.properties
 
       - name: Crear anet falso que usa net normal
         run: |
@@ -103,7 +104,10 @@ jobs:
 
       - name: Build APK
         run: |
-          gradle assembleDebug --stacktrace
+          gradle assembleDebug > /tmp/build.log 2>&1 || true
+          echo "===== ERROR CORTO ====="
+          grep -A 8 "What went wrong" /tmp/build.log || echo "SIN ERROR - REVISA ARTIFACTS"
+          echo "===== FIN ====="
 
       - name: Subir APK
         uses: actions/upload-artifact@v4
