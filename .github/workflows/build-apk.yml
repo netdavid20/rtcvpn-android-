@@ -31,6 +31,12 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
+      - name: Arreglar gradle.properties AndroidX
+        run: |
+          echo "android.useAndroidX=true" >> gradle.properties
+          echo "android.enableJetifier=true" >> gradle.properties
+          cat gradle.properties
+
       - name: Forzar settings.gradle bueno
         run: |
           grep "include" settings.gradle > /tmp/includes.txt || echo "include ':app'" > /tmp/includes.txt
@@ -38,24 +44,17 @@ jobs:
           cat /tmp/includes.txt >> settings.gradle
           printf "plugins {\n id 'com.android.application' version '8.2.2' apply false\n id 'org.jetbrains.kotlin.android' version '1.9.22' apply false\n}\n" > build.gradle
 
-      - name: Arreglar gradle.properties AndroidX
+      - name: Arreglar AndroidManifest allowsBackup
         run: |
-          echo "android.useAndroidX=true" >> gradle.properties
-          echo "android.enableJetifier=true" >> gradle.properties
-          cat gradle.properties
-
-      - name: Arreglar AndroidManifest
-        run: |
-          echo "=== Manifest ANTES ==="
-          cat app/src/main/AndroidManifest.xml
+          cat app/src/main/AndroidManifest.xml || cat app/AndroidManifest.xml || find . -name "AndroidManifest.xml" | head
+          MANIFEST=$(find . -name "AndroidManifest.xml" | head -n 1)
+          echo "Manifest en: $MANIFEST"
+          cat "$MANIFEST"
           # Si le falta el xmlns:android, se lo ponemos
-          if ! grep -q "xmlns:android" app/src/main/AndroidManifest.xml; then
-            sed -i 's/<manifest/<manifest xmlns:android="http:\/\/schemas.android.com\/apk\/res\/android"/' app/src/main/AndroidManifest.xml
+          if ! grep -q "xmlns:android" "$MANIFEST"; then
+            sed -i 's/<manifest/<manifest xmlns:android="http:\/\/schemas.android.com\/apk\/res\/android"/' "$MANIFEST"
           fi
-          # Si allowsBackup esta mal escrito, lo arreglamos
-          sed -i 's/ allowsBackup=/ android:allowsBackup=/g' app/src/main/AndroidManifest.xml
-          echo "=== Manifest DESPUES ==="
-          cat app/src/main/AndroidManifest.xml
+          cat "$MANIFEST"
 
       - name: Crear anet falso que usa net normal
         run: |
@@ -110,16 +109,18 @@ jobs:
 
       - name: Build APK
         run: |
-          gradle assembleDebug > /tmp/build.log 2>&1 || true
-          echo "===== ERROR CORTO ====="
-          grep -A 8 "What went wrong" /tmp/build.log || tail -n 50 /tmp/build.log
-          echo "===== BUSCAR APK ====="
-          find . -name "*.apk" || echo "no hay apk todavia"
+          gradle assembleDebug --stacktrace
+          echo "=== DONDE QUEDO EL APK ==="
+          find . -name "*.apk" -type f
+          ls -lh app/build/outputs/apk/debug/ || true
+          ls -lh build/outputs/apk/debug/ || true
 
       - name: Subir APK
         uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
           path: |
+            app/build/outputs/apk/debug/*.apk
+            build/outputs/apk/debug/*.apk
             **/build/outputs/apk/debug/*.apk
-            **/*.apk
+          if-no-files-found: error
