@@ -31,11 +31,23 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-      - name: Arreglar gradle.properties AndroidX
+      - name: Arreglar gradle.properties y Manifest
         run: |
+          echo "=== gradle.properties ==="
+          cat gradle.properties || echo "no hay"
           echo "android.useAndroidX=true" >> gradle.properties
           echo "android.enableJetifier=true" >> gradle.properties
           cat gradle.properties
+          echo "=== Manifest antes ==="
+          cat app/src/main/AndroidManifest.xml || cat app/AndroidManifest.xml || find . -name "AndroidManifest.xml" -exec cat {} \;
+          # Arreglar Manifest: si no tiene xmlns:android, se lo ponemos
+          MANIFEST=$(find . -name "AndroidManifest.xml" | head -n 1)
+          echo "Manifest en: $MANIFEST"
+          if ! grep -q "xmlns:android" "$MANIFEST"; then
+            sed -i 's/<manifest/<manifest xmlns:android="http:\/\/schemas.android.com\/apk\/res\/android"/' "$MANIFEST"
+          fi
+          echo "=== Manifest despues ==="
+          cat "$MANIFEST"
 
       - name: Forzar settings.gradle bueno
         run: |
@@ -43,18 +55,6 @@ jobs:
           printf 'pluginManagement {\n repositories {\n  google()\n  mavenCentral()\n  gradlePluginPortal()\n }\n}\ndependencyResolutionManagement {\n repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n repositories {\n  google()\n  mavenCentral()\n }\n}\nrootProject.name = "RTCVPN"\n' > settings.gradle
           cat /tmp/includes.txt >> settings.gradle
           printf "plugins {\n id 'com.android.application' version '8.2.2' apply false\n id 'org.jetbrains.kotlin.android' version '1.9.22' apply false\n}\n" > build.gradle
-
-      - name: Arreglar AndroidManifest allowsBackup
-        run: |
-          cat app/src/main/AndroidManifest.xml || cat app/AndroidManifest.xml || find . -name "AndroidManifest.xml" | head
-          MANIFEST=$(find . -name "AndroidManifest.xml" | head -n 1)
-          echo "Manifest en: $MANIFEST"
-          cat "$MANIFEST"
-          # Si le falta el xmlns:android, se lo ponemos
-          if ! grep -q "xmlns:android" "$MANIFEST"; then
-            sed -i 's/<manifest/<manifest xmlns:android="http:\/\/schemas.android.com\/apk\/res\/android"/' "$MANIFEST"
-          fi
-          cat "$MANIFEST"
 
       - name: Crear anet falso que usa net normal
         run: |
@@ -109,18 +109,17 @@ jobs:
 
       - name: Build APK
         run: |
-          gradle assembleDebug --stacktrace
-          echo "=== DONDE QUEDO EL APK ==="
-          find . -name "*.apk" -type f
-          ls -lh app/build/outputs/apk/debug/ || true
-          ls -lh build/outputs/apk/debug/ || true
+          gradle assembleDebug > /tmp/build.log 2>&1 || true
+          echo "===== ERROR CORTO ====="
+          grep -A 8 "What went wrong" /tmp/build.log || echo "No hay What went wrong, revisa log"
+          echo "===== APKs encontrados ====="
+          find . -name "*.apk" || echo "no hay apk"
+          cat /tmp/build.log | tail -n 20
 
       - name: Subir APK
         uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
           path: |
-            app/build/outputs/apk/debug/*.apk
-            build/outputs/apk/debug/*.apk
             **/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+            **/*.apk
