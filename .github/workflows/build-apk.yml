@@ -46,9 +46,7 @@ jobs:
           type IPAddr = net.IPAddr
           type IP = net.IP
           type IPMask = net.IPMask
-          type DNSConfig = net.DNSConfig
           func Dial(network, address string) (Conn, error) { return net.Dial(network, address) }
-          func DialTimeout(network, address string, timeout interface{ String() string }) (Conn, error) { return net.Dial(network, address) }
           func LookupHost(host string) ([]string, error) { return net.LookupHost(host) }
           func LookupIP(host string) ([]IP, error) { return net.LookupIP(host) }
           func ParseIP(s string) IP { return net.ParseIP(s) }
