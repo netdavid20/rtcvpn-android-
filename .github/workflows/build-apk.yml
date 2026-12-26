@@ -20,7 +20,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.24'
+          go-version: '1.23'
 
       - name: Aceptar licencias Android
         run: |
@@ -28,8 +28,9 @@ jobs:
 
       - name: Arreglar gomobile
         run: |
-          go get -tool golang.org/x/mobile/cmd/gobind
-          go mod tidy
+          go get golang.org/x/mobile
+          go get golang.org/x/mobile/cmd/gobind
+          go get github.com/wlynxg/anet
 
       - name: Instalar gomobile
         run: |
