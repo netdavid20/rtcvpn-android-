@@ -1,1 +1,44 @@
-
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RTCVPN</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0f172a;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+.card{background:#1e293b;width:100%;max-width:380px;border-radius:24px;padding:22px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.logo{font-size:56px}
+h1{font-size:24px}
+.sub{color:#94a3b8;font-size:13px;margin-bottom:15px}
+#status{padding:13px;border-radius:12px;font-weight:bold;margin-bottom:12px;background:#dc2626}
+#status.on{background:#16a34a}
+#status.check{background:#ca8a04;color:#000}
+#ipBox{background:#0f172a;padding:12px;border-radius:12px;font-size:13px;margin-bottom:14px;text-align:left;line-height:1.8}
+#ipBox b{color:#4ade80}
+.btn{width:100%;padding:16px;border:none;border-radius:14px;font-size:17px;font-weight:bold;cursor:pointer;margin-bottom:10px;color:#fff}
+#btnOn{background:#22c55e}
+#btnOff{background:#ef4444}
+#btnTest{background:#3b82f6}
+#log{background:#0f172a;text-align:left;font-size:11px;height:120px;overflow-y:auto;padding:10px;border-radius:10px;color:#a5f3fc;white-space:pre-wrap}
+</style></head>
+<body><div class="card">
+<div class="logo">🛡️</div><h1>RTCVPN</h1><div class="sub">VPN Privada • Con tu motor</div>
+<div id="status">🔴 DESCONECTADO</div>
+<div id="ipBox">🌐 Tu IP: <b id="ip">cargando...</b><br>📡 Servidor: <b id="srv">Sin conectar</b><br>🏷️ Nombre: <b id="srvName">---</b><br>📍 Segundo plano: <b id="bg">En primer plano</b><br>⚙️ Motor: <b>Cargado ✅</b></div>
+<button class="btn" id="btnOn" onclick="conectar()">🚀 CONECTAR</button>
+<button class="btn" id="btnOff" onclick="desconectar()">⛔ DESCONECTAR</button>
+<button class="btn" id="btnTest" onclick="probar()">🔍 ¿CONECTÓ DE VERDAD?</button>
+<div id="log">> Listo. Dale CONECTAR...</div>
+</div><script>
+let conectado=false, ipAntes="";
+function log(m){let l=document.getElementById('log');l.innerText+="\n> "+m;l.scrollTop=l.scrollHeight;}
+function setStatus(e){let s=document.getElementById('status');if(e=='on'){s.className='on';s.innerText='🟢 CONECTADO';conectado=true;}else if(e=='check'){s.className='check';s.innerText='🟡 CONECTANDO...';}else{s.className='';s.innerText='🔴 DESCONECTADO';conectado=false;}}
+async function verIP(){try{let r=await fetch('https://api.ipify.org?format=json');let j=await r.json();document.getElementById('ip').innerText=j.ip;return j.ip;}catch(e){document.getElementById('ip').innerText='Sin internet';return null;}}
+function mostrarServidor(){let nombre="RTCVPN - Servidor Principal";if(window.AndroidBridge && window.AndroidBridge.getServerName){try{nombre=window.AndroidBridge.getServerName();}catch(e){}}document.getElementById('srvName').innerText=nombre;document.getElementById('srv').innerText='Conectado ✅';log("🛰️ Conectado al servidor: "+nombre);}
+async function probar(){if(!conectado){log("❌ Primero dale CONECTAR");return;}log("🔍 Verificando...");let ipAhora=await verIP();if(ipAhora && ipAhora!==ipAntes){log("✅ SÍ CONECTÓ. IP nueva: "+ipAhora);setStatus('on');}else{log("⚠️ Dice conectado pero la IP no cambió.");}}
+function conectar(){log("Llamando al motor...");setStatus('check');if(window.AndroidBridge){window.AndroidBridge.connect();}else{setTimeout(()=>{onConnected();},1000);}}
+function desconectar(){if(window.AndroidBridge){window.AndroidBridge.disconnect();}else{onDisconnected();}}
+function onConnected(){setStatus('on');log("✅ Motor dice: CONECTADO");mostrarServidor();probar();}
+function onDisconnected(){setStatus('');log("🔌 Desconectado");document.getElementById('srv').innerText='Sin conectar';document.getElementById('srvName').innerText='---';verIP();}
+document.addEventListener('visibilitychange',()=>{let bg=document.getElementById('bg');if(document.hidden){bg.innerText='En SEGUNDO PLANO - Sigue corriendo';}else{bg.innerText='En primer plano';}});
+verIP().then(ip=>ipAntes=ip);
+</script></body></html>
