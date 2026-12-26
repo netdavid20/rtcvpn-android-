@@ -8,11 +8,13 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      GOTOOLCHAIN: local
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.24'
+          go-version: '1.22'
       - name: Install Android SDK
         run: |
           sudo apt-get update -y
@@ -30,8 +32,9 @@ jobs:
           export PATH=$PATH:/usr/local/go/bin:$HOME/go/bin
           export ANDROID_HOME=$HOME/Android/Sdk
           export ANDROID_NDK_HOME=$HOME/Android/Sdk/ndk/25.1.8937393
-          go install golang.org/x/mobile/cmd/gomobile@latest
-          go install golang.org/x/mobile/cmd/gobind@latest
+          export GOTOOLCHAIN=local
+          go install golang.org/x/mobile/cmd/gomobile@v0.0.0-20240405171047-aef2e65c2b8a
+          go install golang.org/x/mobile/cmd/gobind@v0.0.0-20240405171047-aef2e65c2b8a
           $HOME/Android/Sdk/cmdline-tools/latest/bin/sdkmanager "ndk;25.1.8937393" || true
           gomobile init
       - name: Build AAR
@@ -39,9 +42,15 @@ jobs:
           export PATH=$PATH:/usr/local/go/bin:$HOME/go/bin
           export ANDROID_HOME=$HOME/Android/Sdk
           export ANDROID_NDK_HOME=$HOME/Android/Sdk/ndk/25.1.8937393
-          go get -tool golang.org/x/mobile/cmd/gobind
-          go get github.com/wlynxg/anet@latest
-          go mod tidy
+          export GOTOOLCHAIN=local
+          go mod edit -go=1.22
+          go mod edit -droprequire golang.org/x/mobile
+          go mod edit -droprequire golang.org/x/mod
+          go mod edit -droprequire golang.org/x/sync
+          go mod edit -droprequire golang.org/x/tools
+          go get golang.org/x/mobile@v0.0.0-20240405171047-aef2e65c2b8a
+          go get github.com/wlynxg/anet@v0.0.3
+          go get github.com/pion/webrtc/v3@v3.3.6
           gomobile bind -target=android/arm64,android/arm -o mobile.aar ./mobile
           ls -lh mobile.aar
       - uses: actions/upload-artifact@v4
