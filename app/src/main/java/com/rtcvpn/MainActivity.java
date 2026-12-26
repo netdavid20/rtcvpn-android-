@@ -4,45 +4,53 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.VpnService;
 import android.os.Bundle;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.TextView;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
-    private TextView status;
+    private WebView webView;
     private boolean connected = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(60, 100, 60, 60);
+        webView = new WebView(this);
+        webView.getSettings().setJavaScriptEnabled(true);
+        webView.getSettings().setDomStorageEnabled(true);
+        webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
+        webView.setWebViewClient(new WebViewClient());
+        // Carga el HTML bonito que está en assets/index.html
+        webView.loadUrl("file:///android_asset/index.html");
+        setContentView(webView);
+    }
 
-        status = new TextView(this);
-        status.setText("RTCVPN - Desconectado");
-        status.setTextSize(20);
-
-        Button btn = new Button(this);
-        btn.setText("CONECTAR");
-
-        btn.setOnClickListener(v -> {
-            if (!connected) {
-                Intent intent = VpnService.prepare(this);
-                if (intent != null) {
-                    startActivityForResult(intent, 1);
-                } else {
-                    startVpn();
+    public class AndroidBridge {
+        @JavascriptInterface
+        public void connect() {
+            runOnUiThread(() -> {
+                if (!connected) {
+                    Intent intent = VpnService.prepare(MainActivity.this);
+                    if (intent != null) {
+                        startActivityForResult(intent, 1);
+                    } else {
+                        startVpn();
+                    }
                 }
-            } else {
-                stopVpn();
-            }
-        });
+            });
+        }
 
-        layout.addView(status);
-        layout.addView(btn);
-        setContentView(layout);
+        @JavascriptInterface
+        public void disconnect() {
+            runOnUiThread(() -> stopVpn());
+        }
+
+        @JavascriptInterface
+        public String getServerName() {
+            // AQUÍ ESTÁ EL NOMBRE DEL SERVIDOR QUE SALE EN EL HTML
+            return "RTCVPN - Servidor Principal";
+        }
     }
 
     @Override
@@ -57,15 +65,16 @@ public class MainActivity extends Activity {
         Intent intent = new Intent(this, VpnService.class);
         intent.setAction("START");
         startService(intent);
-        status.setText("RTCVPN - Conectado");
         connected = true;
+        // Le avisa al HTML: "ya conectó, muestra el nombre del servidor"
+        webView.post(() -> webView.evaluateJavascript("onConnected()", null));
     }
 
     private void stopVpn() {
         Intent intent = new Intent(this, VpnService.class);
         intent.setAction("STOP");
         startService(intent);
-        status.setText("RTCVPN - Desconectado");
         connected = false;
+        webView.post(() -> webView.evaluateJavascript("onDisconnected()", null));
     }
 }
