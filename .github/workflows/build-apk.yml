@@ -40,15 +40,8 @@ jobs:
 
       - name: Activar AndroidX
         run: |
-          echo "=== gradle.properties VIEJO ==="
-          cat gradle.properties || echo "no hay"
-          # Si no existe, lo crea. Si existe, le agrega las 2 líneas
-          touch gradle.properties
-          grep -q "android.useAndroidX" gradle.properties || echo "android.useAndroidX=true" >> gradle.properties
-          grep -q "android.enableJetifier" gradle.properties || echo "android.enableJetifier=true" >> gradle.properties
-          # Si estaba en false, lo cambia a true
-          sed -i 's/android.useAndroidX=false/android.useAndroidX=true/g' gradle.properties
-          echo "=== gradle.properties NUEVO ==="
+          echo "android.useAndroidX=true" >> gradle.properties
+          echo "android.enableJetifier=true" >> gradle.properties
           cat gradle.properties
 
       - name: Crear anet falso que usa net normal
@@ -104,15 +97,16 @@ jobs:
 
       - name: Build APK
         run: |
-          gradle assembleDebug > /tmp/build.log 2>&1 || true
-          echo "===== ERROR CORTO ====="
-          grep -A 8 "What went wrong" /tmp/build.log || echo "SIN ERROR - REVISA ARTIFACTS"
-          echo "===== FIN ====="
+          gradle assembleDebug
+          echo "=== DONDE QUEDO EL APK ==="
+          find . -name "*.apk" -type f
 
       - name: Subir APK
         uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
           path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/debug/*.apk
             **/build/outputs/apk/debug/*.apk
-            **/*.apk
+          if-no-files-found: error
